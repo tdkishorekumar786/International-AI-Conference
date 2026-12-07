@@ -1,0 +1,600 @@
+<!-- ... existing code ... -->
+                    <!-- Track Tabs -->
+                    <div class="flex flex-wrap items-center gap-2 mb-4 pb-3 border-b border-slate-800/80">
+                        <button onclick="setTrackFilter('all')" id="filter-track-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all">
+                            All Tracks (<span id="count-all">0</span>)
+                        </button>
+                        <button onclick="setTrackFilter('paper')" id="filter-track-paper" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-white transition-all flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400"></span> Paper (<span id="count-paper">0</span>)
+                        </button>
+                        <button onclick="setTrackFilter('speaker')" id="filter-track-speaker" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-white transition-all flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-indigo-400"></span> Speaker (<span id="count-speaker">0</span>)
+                        </button>
+                    </div>
+<!-- ... existing code ... -->
+                    <!-- Add / Edit Task Collapsible Form -->
+                    <form id="task-form" onsubmit="handleSaveTask(event)" class="hidden mb-5 p-4 rounded-xl bg-slate-900/90 border border-cyan-500/30 space-y-3">
+                        <input type="hidden" id="task-edit-id" value="">
+                        <div class="flex items-center justify-between">
+                            <span id="task-form-heading" class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-bold">New Milestone Task</span>
+                            <button type="button" onclick="closeTaskForm()" class="text-slate-400 hover:text-white text-xs">Cancel</button>
+                        </div>
+                        <div>
+                            <input type="text" id="task-title-input" required placeholder="e.g., Run final ablation table verification or confirm keynote AV check..." class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] font-mono text-slate-400 mb-1">TRACK</label>
+                                <select id="task-track-input" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400">
+                                    <option value="paper">Paper Submission Track</option>
+                                    <option value="speaker">Speaker Track Leadership</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono text-slate-400 mb-1">PHASE</label>
+                                <select id="task-phase-input" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400">
+                                    <option value="1">Phase 1 (Nov 30–Dec 6)</option>
+                                    <option value="2">Phase 2 (Dec 7–Dec 13)</option>
+                                    <option value="3">Phase 3 (Dec 14–Dec 19)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono text-slate-400 mb-1">ASSIGNEE</label>
+                                <input type="text" id="task-assignee-input" list="assignee-suggestions" placeholder="e.g., Track Lead" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono text-slate-400 mb-1">DUE DATE</label>
+                                <input type="date" id="task-date-input" value="2026-12-06" min="2026-11-30" max="2026-12-20" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono text-slate-400 mb-1">ALERT TIME</label>
+                                <input type="time" id="task-time-input" value="22:00" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400">
+                            </div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-indigo-600 text-white text-xs font-semibold shadow-md">
+                                Save Milestone
+                            </button>
+                        </div>
+                    </form>
+<!-- ... existing code ... -->
+        // ==========================================
+        // 3. DEFAULT DATA (PAPER & SPEAKER TRACKS)
+        // ==========================================
+        const DEFAULT_TASKS = [
+            // Phase 1: Nov 30 - Dec 6
+            { id: 't1', track: 'paper', phase: '1', due: '2026-12-04', time: '22:00', assignee: 'Paper Co-Author', title: 'Finalize experiments, benchmarks, and ablation tables', completed: false },
+            { id: 't2', track: 'paper', phase: '1', due: '2026-12-06', time: '22:00', assignee: 'Track Lead', title: 'Lock paper outline and draft Methodology & Results sections', completed: false },
+            { id: 't3', track: 'paper', phase: '1', due: '2026-12-06', time: '22:00', assignee: 'Paper Co-Author', title: 'Generate high-res figures and architecture diagrams', completed: false },
+            { id: 't4', track: 'speaker', phase: '1', due: '2026-12-04', time: '22:00', assignee: 'Track Lead', title: 'Confirm final speaker lineup, talk titles, and abstracts', completed: false },
+            { id: 't5', track: 'speaker', phase: '1', due: '2026-12-05', time: '22:00', assignee: 'Track Lead', title: 'Send slide deck guidelines, timing limits, and AV requirements', completed: false },
+            { id: 't6', track: 'speaker', phase: '1', due: '2026-12-06', time: '22:00', assignee: 'AV / Moderator', title: 'Lock the speaker track run-of-show schedule', completed: false },
+
+            // Phase 2: Dec 7 - Dec 13
+            { id: 't7', track: 'paper', phase: '2', due: '2026-12-10', time: '22:00', assignee: 'Track Lead', title: 'Complete full draft (Abstract, Intro, Related Work, Conclusion)', completed: false },
+            { id: 't8', track: 'paper', phase: '2', due: '2026-12-11', time: '22:00', assignee: 'Paper Co-Author', title: 'Send draft to co-authors/peers for technical review', completed: false },
+            { id: 't9', track: 'paper', phase: '2', due: '2026-12-13', time: '22:00', assignee: 'Paper Co-Author', title: 'Check LaTeX formatting, page limits, and anonymization rules', completed: false },
+            { id: 't10', track: 'speaker', phase: '2', due: '2026-12-11', time: '22:00', assignee: 'Track Speaker', title: 'Collect draft slide decks from all track speakers', completed: false },
+            { id: 't11', track: 'speaker', phase: '2', due: '2026-12-12', time: '22:00', assignee: 'Track Lead', title: 'Review flow across talks to eliminate topic overlap', completed: false },
+            { id: 't12', track: 'speaker', phase: '2', due: '2026-12-13', time: '22:00', assignee: 'AV / Moderator', title: 'Prepare track intro/outro remarks and Q&A backup questions', completed: false },
+
+            // Phase 3: Dec 14 - Dec 19
+            { id: 't13', track: 'paper', phase: '3', due: '2026-12-16', time: '22:00', assignee: 'Paper Co-Author', title: 'Incorporate review feedback and proofread equations/citations', completed: false },
+            { id: 't14', track: 'paper', phase: '3', due: '2026-12-18', time: '22:00', assignee: 'Track Lead', title: 'Submit camera-ready/final PDF + supplementary code (48h buffer)', completed: false },
+            { id: 't15', track: 'speaker', phase: '3', due: '2026-12-17', time: '22:00', assignee: 'Track Speaker', title: 'Collect final decks and confirm tech/mic check slots', completed: false },
+            { id: 't16', track: 'speaker', phase: '3', due: '2026-12-18', time: '22:00', assignee: 'Track Lead', title: 'Run final briefing with speakers and moderators', completed: false },
+            { id: 't17', track: 'speaker', phase: '3', due: '2026-12-19', time: '22:00', assignee: 'AV / Moderator', title: 'Save offline run-of-show & speaker bios for conference day', completed: false }
+        ];
+<!-- ... existing code ... -->
+        function updateMetricsAndLists() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const paperTasks = tasks.filter(t => t.track === 'paper');
+            const speakerTasks = tasks.filter(t => t.track === 'speaker');
+
+            const paperDone = paperTasks.filter(t => t.completed).length;
+            const speakerDone = speakerTasks.filter(t => t.completed).length;
+
+            const overallPct = total ? Math.round((completed / total) * 100) : 0;
+            const paperPct = paperTasks.length ? Math.round((paperDone / paperTasks.length) * 100) : 0;
+            const speakerPct = speakerTasks.length ? Math.round((speakerDone / speakerTasks.length) * 100) : 0;
+
+            document.getElementById('overall-pct').textContent = `${overallPct}%`;
+            document.getElementById('overall-count-label').textContent = `${completed} of ${total} tasks`;
+            document.getElementById('overall-progress-bar').style.width = `${overallPct}%`;
+
+            document.getElementById('paper-pct').textContent = `${paperPct}%`;
+            document.getElementById('paper-count-label').textContent = `${paperDone}/${paperTasks.length} done`;
+            document.getElementById('paper-progress-bar').style.width = `${paperPct}%`;
+
+            document.getElementById('speaker-pct').textContent = `${speakerPct}%`;
+            document.getElementById('speaker-count-label').textContent = `${speakerDone}/${speakerTasks.length} done`;
+            document.getElementById('speaker-progress-bar').style.width = `${speakerPct}%`;
+
+            document.getElementById('count-all').textContent = total;
+            document.getElementById('count-paper').textContent = paperTasks.length;
+            document.getElementById('count-speaker').textContent = speakerTasks.length;
+
+            // Update Phase bars
+            ['1', '2', '3'].forEach(p => {
+                const pTasks = tasks.filter(t => t.phase === p);
+                const pDone = pTasks.filter(t => t.completed).length;
+                const pPct = pTasks.length ? Math.round((pDone / pTasks.length) * 100) : 0;
+                const labelEl = document.getElementById(`phase-${p}-label`);
+                const barEl = document.getElementById(`phase-${p}-bar`);
+                if (labelEl) labelEl.textContent = `${pDone}/${pTasks.length}`;
+                if (barEl) barEl.style.width = `${pPct}%`;
+            });
+
+            renderTasks();
+            renderReminders();
+        }
+
+        function setTrackFilter(track) {
+            currentTrackFilter = track;
+            ['all', 'paper', 'speaker'].forEach(t => {
+                const btn = document.getElementById(`filter-track-${t}`);
+                if (!btn) return;
+                if (t === track) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all flex items-center gap-1.5';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-white transition-all flex items-center gap-1.5';
+                }
+            });
+            renderTasks();
+        }
+<!-- ... existing code ... -->
+        function renderTasks() {
+            const container = document.getElementById('task-list-container');
+            const filtered = tasks.filter(t => {
+                const trackOk = currentTrackFilter === 'all' || t.track === currentTrackFilter;
+                const phaseOk = currentPhaseFilter === 'all' || t.phase === currentPhaseFilter;
+                const assigneeOk = currentAssigneeFilter === 'all' || (t.assignee || 'Track Lead') === currentAssigneeFilter;
+                return trackOk && phaseOk && assigneeOk;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 px-4 rounded-xl border border-dashed border-slate-800 text-slate-500 text-xs">
+                        No milestones match the current track/phase/assignee filter. Click "+ Add Task" to create one.
+                    </div>
+                `;
+                return;
+            }
+
+            const trackMeta = {
+                paper: { badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30', label: 'PAPER' },
+                speaker: { badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30', label: 'SPEAKER' }
+            };
+
+            container.innerHTML = filtered.map(task => {
+                const meta = trackMeta[task.track] || trackMeta.paper;
+
+                return `
+                    <div class="group p-3.5 rounded-xl bg-slate-900/75 hover:bg-slate-900 border ${task.completed ? 'border-slate-800/60 opacity-65' : 'border-slate-800 hover:border-slate-700'} transition-all flex items-start gap-3">
+                        <button onclick="toggleTaskComplete('${task.id}')" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all ${task.completed ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-slate-600 hover:border-cyan-400 bg-slate-950'}" aria-label="Toggle milestone completion">
+                            ${task.completed ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+                        </button>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs sm:text-sm font-medium ${task.completed ? 'line-through text-slate-500' : 'text-slate-100'} leading-snug">
+                                ${escapeHTML(task.title)}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 mt-2 text-[10px] font-mono">
+                                <span class="px-2 py-0.5 rounded border ${meta.badge}">${meta.label}</span>
+                                <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">PHASE ${escapeHTML(task.phase)}</span>
+                                <span class="px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700/70 text-cyan-200 flex items-center gap-1">
+                                    <i data-lucide="user" class="w-2.5 h-2.5"></i> ${escapeHTML(task.assignee || 'Track Lead')}
+                                </span>
+                                <span class="text-slate-400 flex items-center gap-1">
+                                    <i data-lucide="calendar" class="w-3 h-3 text-slate-500"></i>
+                                    Due ${formatShortDate(task.due)}${task.time ? ' • ' + escapeHTML(task.time) : ''}
+                                </span>
+                                ${task.completed && task.completedBy ? `<span class="text-emerald-400/90">✓ Done by ${escapeHTML(task.completedBy)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
+                            <button onclick="exportSingleTaskICS('${task.id}')" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-emerald-300" title="Download calendar reminder (.ics)">
+                                <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="editTask('${task.id}')" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-cyan-300" title="Edit milestone">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteTask('${task.id}')" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-rose-400" title="Delete milestone">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+<!-- ... existing code ... -->
+        function toggleAddTaskForm() {
+            const form = document.getElementById('task-form');
+            const isHidden = form.classList.contains('hidden');
+            if (isHidden) {
+                document.getElementById('task-edit-id').value = '';
+                document.getElementById('task-form-heading').textContent = 'New Milestone Task';
+                document.getElementById('task-title-input').value = '';
+                document.getElementById('task-assignee-input').value = currentUserProfile?.name || 'Track Lead';
+                form.classList.remove('hidden');
+                document.getElementById('task-title-input').focus();
+            } else {
+                form.classList.add('hidden');
+            }
+        }
+
+        function closeTaskForm() {
+            document.getElementById('task-form').classList.add('hidden');
+            document.getElementById('task-edit-id').value = '';
+        }
+
+        async function handleSaveTask(e) {
+            e.preventDefault();
+            const editId = document.getElementById('task-edit-id').value;
+            const title = document.getElementById('task-title-input').value.trim();
+            const track = document.getElementById('task-track-input').value;
+            const phase = document.getElementById('task-phase-input').value;
+            const assignee = document.getElementById('task-assignee-input').value.trim() || 'Track Lead';
+            const due = document.getElementById('task-date-input').value;
+            const time = document.getElementById('task-time-input').value;
+
+            if (!title) return;
+
+            if (editId) {
+                const existing = tasks.find(t => t.id === editId);
+                const updated = { ...(existing || {}), id: editId, title, track, phase, assignee, due, time };
+                if (db && currentUser) {
+                    await setDoc(getWorkspaceDoc('tasks', editId), updated, { merge: true });
+                } else {
+                    const idx = tasks.findIndex(t => t.id === editId);
+                    if (idx !== -1) tasks[idx] = updated;
+                    updateMetricsAndLists();
+                }
+                showToast('Milestone Updated', 'Saved task details.', 'success');
+            } else {
+                const newId = 't_' + Date.now();
+                const newTask = { id: newId, title, track, phase, assignee, due, time, completed: false };
+                if (db && currentUser) {
+                    await setDoc(getWorkspaceDoc('tasks', newId), newTask);
+                } else {
+                    tasks.unshift(newTask);
+                    updateMetricsAndLists();
+                }
+                showToast('Milestone Added', `Added to ${track.toUpperCase()} track.`, 'success');
+            }
+
+            closeTaskForm();
+        }
+
+        function editTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            document.getElementById('task-edit-id').value = task.id;
+            document.getElementById('task-form-heading').textContent = 'Edit Milestone Task';
+            document.getElementById('task-title-input').value = task.title;
+            document.getElementById('task-track-input').value = task.track;
+            document.getElementById('task-phase-input').value = task.phase;
+            document.getElementById('task-assignee-input').value = task.assignee || 'Track Lead';
+            document.getElementById('task-date-input').value = task.due;
+            document.getElementById('task-time-input').value = task.time || '22:00';
+            document.getElementById('task-form').classList.remove('hidden');
+            document.getElementById('task-title-input').focus();
+        }
+<!-- ... existing code ... -->
+        // Export Reminders & Due Milestones (with Co-Author Attendees) to Downloadable .ICS Calendar File
+        function buildICSLines(eventList) {
+            const lines = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//AI Conference Sprint Dashboard//Dec 20//EN',
+                'CALSCALE:GREGORIAN',
+                'METHOD:REQUEST'
+            ];
+
+            eventList.forEach(ev => {
+                const cleanDate = (ev.dateStr || '2026-12-20').replace(/-/g, '');
+                const cleanTime = (ev.timeStr || '22:00').replace(':', '') + '00';
+                const dtStart = `${cleanDate}T${cleanTime}`;
+                lines.push(
+                    'BEGIN:VEVENT',
+                    `UID:${ev.uid}@aiconf2026`,
+                    `DTSTAMP:20261130T090000Z`,
+                    `DTSTART:${dtStart}`,
+                    `SUMMARY:${escapeICS(ev.summary)}`,
+                    `DESCRIPTION:${escapeICS(ev.description)}`
+        // Export Reminders & Due Milestones to Downloadable .ICS Calendar File
+        function buildICSLines(eventList) {
+            const lines = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//AI Conference Sprint Dashboard//Dec 20//EN',
+                'CALSCALE:GREGORIAN'
+            ];
+
+            eventList.forEach(ev => {
+                const cleanDate = (ev.dateStr || '2026-12-20').replace(/-/g, '');
+                const cleanTime = (ev.timeStr || '22:00').replace(':', '') + '00';
+                const dtStart = `${cleanDate}T${cleanTime}`;
+                lines.push(
+                    'BEGIN:VEVENT',
+                    `UID:${ev.uid}@aiconf2026`,
+                    `DTSTAMP:20261130T090000Z`,
+                    `DTSTART:${dtStart}`,
+                    `SUMMARY:${escapeICS(ev.summary)}`,
+                    `DESCRIPTION:${escapeICS(ev.description)}`,
+                    'BEGIN:VALARM',
+                    'TRIGGER:-PT0M',
+                    'ACTION:DISPLAY',
+                    `DESCRIPTION:${escapeICS(ev.summary)}`,
+                    'END:VALARM',
+                    'END:VEVENT'
+                );
+            });
+
+            lines.push('END:VCALENDAR');
+            return lines.join('\r\n');
+        }
+
+        function downloadICSContent(icsString, filename, toastTitle, toastMsg) {
+            const blob = new Blob([icsString], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(toastTitle, toastMsg, 'success');
+        }
+
+        function getTrackLabel(track) {
+            const labels = {
+                paper: 'Paper Track',
+                speaker: 'Speaker Track'
+            };
+            return labels[track] || 'Conference Track';
+        }
+
+        function exportSingleTaskICS(taskId) {
+            const t = tasks.find(item => item.id === taskId);
+            if (!t) return;
+            const trackName = getTrackLabel(t.track);
+            const ics = buildICSLines([{
+                uid: `task-${t.id}`,
+                summary: `[${trackName}] ${t.title}`,
+                dateStr: t.due || '2026-12-20',
+                timeStr: t.time || '22:00',
+                description: `Phase ${t.phase} • Assignee: ${t.assignee || 'Track Lead'}`
+            }]);
+            downloadICSContent(
+                ics,
+                `Milestone-${t.id}.ics`,
+                'Milestone Exported',
+                'Downloaded calendar event (.ics).'
+            );
+        }
+
+        function exportAllToICS() {
+            const ics = generateFullICSString();
+            downloadICSContent(
+                ics,
+                'AI-Conference-Dec20-Sprint.ics',
+                'Full Calendar Exported',
+                'Downloaded Paper & Speaker track milestones (.ics).'
+            );
+        }
+
+        function generateFullICSString() {
+            const events = [
+                {
+                    uid: 'conf-main',
+                    summary: 'International AI Conference Deadline (Dec 20)',
+                    dateStr: '2026-12-20',
+                    timeStr: '22:00',
+                    description: 'Paper submission and speaker track target deadline.'
+                }
+            ];
+
+            reminders.forEach(r => {
+                events.push({
+                    uid: `rem-${r.id}`,
+                    summary: `Reminder: ${r.title}`,
+                    dateStr: r.date,
+                    timeStr: r.time,
+                    description: r.repeatDaily ? 'Daily accountability check-in' : 'Scheduled sprint reminder'
+                });
+            });
+
+            tasks.forEach(t => {
+                if (t.due) {
+                    const trackName = getTrackLabel(t.track);
+                    events.push({
+                        uid: `task-${t.id}`,
+                        summary: `[${trackName}] ${t.title}`,
+                        dateStr: t.due,
+                        timeStr: t.time || '22:00',
+                        description: `Phase ${t.phase} • Assignee: ${t.assignee || 'Track Lead'} • Status: ${t.completed ? 'Completed' : 'Pending'}`
+                    });
+                }
+            });
+
+            return buildICSLines(events);
+        }
+
+        // Pure-JS Zero-Dependency ZIP Archive Builder (Store method + CRC32)
+        function createZipBlob(files) {
+            const encoder = new TextEncoder();
+            const crcTable = new Uint32Array(256);
+            for (let i = 0; i < 256; i++) {
+                let c = i;
+                for (let k = 0; k < 8; k++) {
+                    c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                }
+                crcTable[i] = c;
+            }
+
+            function crc32(bytes) {
+                let crc = 0xFFFFFFFF;
+                for (let i = 0; i < bytes.length; i++) {
+                    crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+                }
+                return (crc ^ 0xFFFFFFFF) >>> 0;
+            }
+
+            const localParts = [];
+            const centralParts = [];
+            let offset = 0;
+
+            files.forEach(file => {
+                const nameBytes = encoder.encode(file.name);
+                const dataBytes = typeof file.content === 'string' ? encoder.encode(file.content) : file.content;
+                const checksum = crc32(dataBytes);
+                const size = dataBytes.length;
+
+                // Local File Header (30 bytes + filename)
+                const localHeader = new ArrayBuffer(30 + nameBytes.length);
+                const lv = new DataView(localHeader);
+                lv.setUint32(0, 0x04034b50, true); // Local file header signature
+                lv.setUint16(4, 20, true);         // Version needed
+                lv.setUint16(6, 0x0800, true);     // UTF-8 flag
+                lv.setUint16(8, 0, true);          // Compression method: 0 (STORE)
+                lv.setUint16(10, 0, true);         // Mod time
+                lv.setUint16(12, 0x599E, true);    // Mod date (2026-12-30)
+                lv.setUint32(14, checksum, true);  // CRC-32
+                lv.setUint32(18, size, true);      // Compressed size
+                lv.setUint32(22, size, true);      // Uncompressed size
+                lv.setUint16(26, nameBytes.length, true);
+                lv.setUint16(28, 0, true);
+                new Uint8Array(localHeader, 30).set(nameBytes);
+
+                localParts.push(new Uint8Array(localHeader), dataBytes);
+
+                // Central Directory Header (46 bytes + filename)
+                const centralHeader = new ArrayBuffer(46 + nameBytes.length);
+                const cv = new DataView(centralHeader);
+                cv.setUint32(0, 0x02014b50, true); // Central directory signature
+                cv.setUint16(4, 20, true);         // Version made by
+                cv.setUint16(6, 20, true);         // Version needed
+                cv.setUint16(8, 0x0800, true);     // UTF-8 flag
+                cv.setUint16(10, 0, true);         // Compression method: 0 (STORE)
+                cv.setUint16(12, 0, true);         // Mod time
+                cv.setUint16(14, 0x599E, true);    // Mod date
+                cv.setUint32(16, checksum, true);  // CRC-32
+                cv.setUint32(20, size, true);      // Compressed size
+                cv.setUint32(24, size, true);      // Uncompressed size
+                cv.setUint16(28, nameBytes.length, true);
+                cv.setUint16(30, 0, true);         // Extra field length
+                cv.setUint16(32, 0, true);         // File comment length
+                cv.setUint16(34, 0, true);         // Disk number start
+                cv.setUint16(36, 0, true);         // Internal attributes
+                cv.setUint32(38, 0, true);         // External attributes
+                cv.setUint32(42, offset, true);    // Relative offset of local header
+                new Uint8Array(centralHeader, 46).set(nameBytes);
+
+                centralParts.push(new Uint8Array(centralHeader));
+                offset += localHeader.byteLength + size;
+            });
+
+            const centralDirSize = centralParts.reduce((acc, part) => acc + part.length, 0);
+
+            // End of Central Directory Record (22 bytes)
+            const eocd = new ArrayBuffer(22);
+            const ev = new DataView(eocd);
+            ev.setUint32(0, 0x06054b50, true);
+            ev.setUint16(4, 0, true);
+            ev.setUint16(6, 0, true);
+            ev.setUint16(8, files.length, true);
+            ev.setUint16(10, files.length, true);
+            ev.setUint32(12, centralDirSize, true);
+            ev.setUint32(16, offset, true);
+            ev.setUint16(20, 0, true);
+
+            return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+        }
+
+        function downloadProjectZip() {
+            const htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const icsContent = generateFullICSString();
+            const jsonState = JSON.stringify({
+                exportedAt: new Date().toISOString(),
+                deadline: '2026-12-20T23:59:59',
+                tasks,
+                reminders,
+                notes
+            }, null, 2);
+
+            const readmeContent = [
+                '# International AI Conference Sprint Dashboard (Target: Dec 20, 2026)',
+                '',
+                '## Included Files',
+                '- `index.html` — Complete self-contained interactive sprint dashboard (Paper Submission & Speaker Track Leadership + Lock Screen generator).',
+                '- `AI-Conference-Dec20-Sprint.ics` — Calendar file with all 17 milestones and 10:00 PM reminders ready to import into Google Calendar or Apple Calendar.',
+                '- `sprint-backup.json` — JSON snapshot of your current tasks, assignees, reminders, and sprint notes.',
+                '',
+                '## Quick Start',
+                '1. Open `index.html` in any modern web browser.',
+                '2. Import `AI-Conference-Dec20-Sprint.ics` into your calendar app.'
+            ].join('\n');
+
+            const zipBlob = createZipBlob([
+                { name: 'ai-conference-sprint-dashboard/index.html', content: htmlSource },
+                { name: 'ai-conference-sprint-dashboard/AI-Conference-Dec20-Sprint.ics', content: icsContent },
+                { name: 'ai-conference-sprint-dashboard/sprint-backup.json', content: jsonState },
+                { name: 'ai-conference-sprint-dashboard/README.md', content: readmeContent }
+            ]);
+
+            const url = URL.createObjectURL(zipBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ai-conference-sprint-dashboard.zip';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast('Project .ZIP Downloaded', 'Bundled index.html, .ics calendar, JSON backup & README.', 'success');
+        }
+
+        // ==========================================
+        // 10. EXPOSE HANDLERS TO WINDOW & INITIALIZE
+        // ==========================================
+        Object.assign(window, {
+            switchMainView,
+            downloadProjectZip,
+            exportAllToICS,
+            exportSingleTaskICS,
+            openResetModal,
+            closeResetModal,
+            confirmResetDefaults,
+            toggleAddTaskForm,
+            closeTaskForm,
+            handleSaveTask,
+            setTrackFilter,
+            setPhaseFilter,
+            setAssigneeFilter,
+            toggleTaskComplete,
+            editTask,
+            deleteTask,
+            triggerTestAlert,
+            requestBrowserNotifications,
+            toggleAudioChime,
+            handleAddReminder,
+            toggleReminderActive,
+            deleteReminder,
+            setLockTheme,
+            updateLockScreenPreview,
+            downloadLockScreenPNG,
+            handleAuthToggle,
+            openProfileModal,
+            closeProfileModal,
+            handleSaveProfile,
+            switchWorkspaceMode,
+            joinEnteredRoom,
+            copyRoomInvite,
+            handleAddNote,
+            deleteNote
+        });
+<!-- ... existing code ... -->
